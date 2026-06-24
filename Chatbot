@@ -1,0 +1,68 @@
+import nltk
+import string
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+# Download NLTK data
+nltk.download('punkt')
+nltk.download('stopwords')
+
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+
+# FAQ Dataset
+faq = {
+    "What is Python?":
+        "Python is a popular programming language used for web development, AI, and data science.",
+
+    "What is machine learning?":
+        "Machine Learning is a branch of Artificial Intelligence that enables computers to learn from data.",
+
+    "What is NLP?":
+        "Natural Language Processing (NLP) helps computers understand and process human language.",
+
+    "What is ChatGPT?":
+        "ChatGPT is an AI chatbot developed by OpenAI.",
+
+    "Who developed Python?":
+        "Python was developed by Guido van Rossum."
+}
+
+# Text Preprocessing
+stop_words = set(stopwords.words("english"))
+
+def preprocess(text):
+    text = text.lower()
+    text = text.translate(str.maketrans('', '', string.punctuation))
+    words = word_tokenize(text)
+    words = [word for word in words if word not in stop_words]
+    return " ".join(words)
+
+questions = list(faq.keys())
+processed_questions = [preprocess(q) for q in questions]
+
+vectorizer = TfidfVectorizer()
+question_vectors = vectorizer.fit_transform(processed_questions)
+
+print("🤖 FAQ Chatbot")
+print("Type 'bye' to exit.\n")
+
+while True:
+    user = input("You: ")
+
+    if user.lower() == "bye":
+        print("🤖 Chatbot: Goodbye! Have a nice day.")
+        break
+
+    processed_user = preprocess(user)
+    user_vector = vectorizer.transform([processed_user])
+
+    similarity = cosine_similarity(user_vector, question_vectors)
+
+    best_match = similarity.argmax()
+    score = similarity[0][best_match]
+
+    if score > 0.3:
+        print("🤖 Chatbot:", faq[questions[best_match]])
+    else:
+        print("🤖 Chatbot: Sorry, I couldn't find a suitable answer.")
